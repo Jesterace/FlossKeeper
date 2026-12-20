@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -58,6 +59,20 @@ class FeatureScreenshotTest {
         filter = FilterMode.LowStock
         compose.onNodeWithText("Showing 1 of ${colors.size} colours").assertExists()
         compose.onRoot().captureRoboImage("screenshots/filter_low_stock.png")
+    }
+
+    /** Narrow window (like a 480 px Waydroid window): every filter chip must be on screen. */
+    @Config(qualifiers = "w320dp-h640dp-mdpi")
+    @Test fun filtersWrapOnNarrowScreen() {
+        compose.setContent {
+            FlossKeeperTheme(dark = true) {
+                Surface { CollectionScreen(colors, stash, "", {}, { _, _ -> }, { _, _ -> }, { _, _ -> }) }
+            }
+        }
+        FilterMode.entries.forEach { mode ->
+            compose.onNodeWithText("${mode.label} (", substring = true).assertIsDisplayed()
+        }
+        compose.onRoot().captureRoboImage("screenshots/filters_narrow.png")
     }
 
     @Test fun missingList() {

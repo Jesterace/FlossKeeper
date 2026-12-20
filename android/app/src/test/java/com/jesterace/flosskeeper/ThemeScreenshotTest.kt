@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -70,6 +71,19 @@ class ThemeScreenshotTest {
                 compose.onRoot().captureRoboImage("screenshots/theme_${c.name.lowercase()}_${if (d) "dark" else "light"}.png")
             }
         }
+    }
+
+    @Config(qualifiers = "w891dp-h411dp-xxhdpi")
+    @Test fun pickerScrollsInLandscape() {
+        var color by mutableStateOf(ThemeColor.Plum)
+        compose.setContent {
+            FlossKeeperTheme(dark = false, color = color) {
+                com.jesterace.flosskeeper.ui.ThemePickerDialog(ThemeMode.Light, color, {}, { color = it }, {})
+            }
+        }
+        compose.onNodeWithText("Slate").performScrollTo().performClick()
+        assertEquals(ThemeColor.Slate, color)
+        captureScreenRoboImage("screenshots/theme_picker_landscape.png")
     }
 
     @Test fun choiceIsSaved() {

@@ -59,9 +59,13 @@ fun CollectionScreen(
     onNotes: (code: String, notes: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The colour whose notes box is open stays in the list even if editing its notes
+    // means it no longer matches the search.
+    var notesOpenFor by rememberSaveable { mutableStateOf<String?>(null) }
     val query = search.trim().lowercase()
     val visible = if (query.isEmpty()) colors else colors.filter { c ->
-        c.code.lowercase().contains(query) ||
+        c.code == notesOpenFor ||
+            c.code.lowercase().contains(query) ||
             c.name.lowercase().contains(query) ||
             (stash[c.code]?.notes?.lowercase()?.contains(query) == true)
     }
@@ -97,6 +101,10 @@ fun CollectionScreen(
                 FlossCard(
                     color = color,
                     entry = stash[color.code] ?: InventoryEntry(),
+                    showNotes = notesOpenFor == color.code,
+                    onToggleNotes = {
+                        notesOpenFor = if (notesOpenFor == color.code) null else color.code
+                    },
                     onBobbins = { onBobbins(color.code, it) },
                     onSkeins = { onSkeins(color.code, it) },
                     onNotes = { onNotes(color.code, it) },
@@ -122,11 +130,12 @@ private fun SummaryLine(stash: Map<String, InventoryEntry>) {
 fun FlossCard(
     color: DmcColor,
     entry: InventoryEntry,
+    showNotes: Boolean,
+    onToggleNotes: () -> Unit,
     onBobbins: (Int) -> Unit,
     onSkeins: (Int) -> Unit,
     onNotes: (String) -> Unit,
 ) {
-    var showNotes by rememberSaveable(color.code) { mutableStateOf(false) }
     val owned = entry.isOwned
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -160,7 +169,7 @@ fun FlossCard(
                         )
                     }
                 }
-                IconButton(onClick = { showNotes = !showNotes }) {
+                IconButton(onClick = onToggleNotes) {
                     Icon(Icons.Filled.Edit, contentDescription = "Notes for DMC ${color.code}")
                 }
             }

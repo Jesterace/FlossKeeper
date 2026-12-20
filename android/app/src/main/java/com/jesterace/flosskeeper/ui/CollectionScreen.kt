@@ -332,7 +332,7 @@ private fun SimilarStrip(similar: List<DmcColor>, stash: Map<String, InventoryEn
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             similar.forEach { c ->
                 val owned = stash[c.code]?.isOwned == true
-                val textColor = if (c.isLight) Color.Black else Color.White
+                val textColor = c.inkColor
                 Box(
                     Modifier
                         .weight(1f)

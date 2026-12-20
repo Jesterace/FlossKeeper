@@ -47,8 +47,21 @@ fun shareText(context: Context, subject: String, text: String) {
 }
 
 /** One compact colour row, filled with the thread colour: code, name, and an optional line under the name. */
-/** Black or white text, whichever reads best on this thread colour. */
-val DmcColor.inkColor: Color get() = if (isLight) Color.Black else Color.White
+/**
+ * Black or white text, whichever has more contrast on this thread colour
+ * (WCAG relative luminance, so mid-tones like DMC 372 get black text).
+ */
+val DmcColor.inkColor: Color
+    get() {
+        fun lin(c: Long): Double {
+            val v = c / 255.0
+            return if (v <= 0.04045) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+        }
+        val l = 0.2126 * lin(argb shr 16 and 0xFF) + 0.7152 * lin(argb shr 8 and 0xFF) + 0.0722 * lin(argb and 0xFF)
+        val onBlack = (l + 0.05) / 0.05
+        val onWhite = 1.05 / (l + 0.05)
+        return if (onBlack >= onWhite) Color.Black else Color.White
+    }
 
 @Composable
 fun ColorRow(color: DmcColor, detail: String? = null, badge: @Composable (() -> Unit)? = null) {

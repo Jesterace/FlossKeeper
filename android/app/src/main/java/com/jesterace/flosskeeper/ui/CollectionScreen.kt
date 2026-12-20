@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -220,6 +222,7 @@ private fun StatChip(value: Int, label: String, modifier: Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FlossCard(
     color: DmcColor,
@@ -275,10 +278,13 @@ fun FlossCard(
                 }
             }
             if (similar != null) SimilarStrip(similar, stash, onPickSimilar)
-            Row(
+            // Both counters on one line when they fit; on small screens or with large text
+            // the Skeins counter moves to its own line instead of being squashed.
+            FlowRow(
                 Modifier.fillMaxWidth().padding(top = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 CompactCounter("Bobbins", entry.bobbins, color.code, onBobbins)
                 CompactCounter("Skeins", entry.skeins, color.code, onSkeins)

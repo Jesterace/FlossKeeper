@@ -22,6 +22,8 @@ class FlossRepository(private val file: File) {
     fun adjustSkeins(code: String, delta: Int) =
         edit(code) { it.copy(skeins = (it.skeins + delta).coerceAtLeast(0)) }
 
+    fun setAmount(code: String, amount: Amount) = edit(code) { it.copy(amount = amount) }
+
     fun setNotes(code: String, notes: String) = edit(code) { it.copy(notes = notes) }
 
     private fun edit(code: String, change: (InventoryEntry) -> InventoryEntry) {

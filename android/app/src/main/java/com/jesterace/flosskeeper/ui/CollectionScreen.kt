@@ -49,6 +49,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.aspectRatio
+import com.jesterace.flosskeeper.data.Amount
+import com.jesterace.flosskeeper.data.ColorMatch
 import com.jesterace.flosskeeper.data.DmcColor
 import com.jesterace.flosskeeper.data.FilterMode
 import com.jesterace.flosskeeper.data.StashQueries
@@ -67,7 +70,10 @@ fun CollectionScreen(
     modifier: Modifier = Modifier,
     filter: FilterMode = FilterMode.All,
     onFilterChange: (FilterMode) -> Unit = {},
+    onAmount: (code: String, amount: Amount) -> Unit = { _, _ -> },
 ) {
+    val matcher = remember(colors) { ColorMatch(colors) }
+    var similarOpenFor by rememberSaveable { mutableStateOf<String?>(null) }
     // The colour whose notes box is open stays in the list even if editing its notes
     // means it no longer matches the search or filter.
     var notesOpenFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -115,6 +121,13 @@ fun CollectionScreen(
                     onBobbins = { onBobbins(color.code, it) },
                     onSkeins = { onSkeins(color.code, it) },
                     onNotes = { onNotes(color.code, it) },
+                    onAmount = { onAmount(color.code, it) },
+                    similar = if (similarOpenFor == color.code) matcher.closest(color) else null,
+                    stash = stash,
+                    onToggleSimilar = {
+                        similarOpenFor = if (similarOpenFor == color.code) null else color.code
+                    },
+                    onPickSimilar = { code -> similarOpenFor = null; onSearchChange(code) },
                 )
             }
         }
@@ -182,6 +195,11 @@ fun FlossCard(
     onBobbins: (Int) -> Unit,
     onSkeins: (Int) -> Unit,
     onNotes: (String) -> Unit,
+    onAmount: (Amount) -> Unit = {},
+    similar: List<DmcColor>? = null,
+    stash: Map<String, InventoryEntry> = emptyMap(),
+    onToggleSimilar: () -> Unit = {},
+    onPickSimilar: (String) -> Unit = {},
 ) {
     val owned = entry.isOwned
     Card(
@@ -193,7 +211,7 @@ fun FlossCard(
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Swatch(color)
+                Swatch(color, onToggleSimilar)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -207,6 +225,7 @@ fun FlossCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (owned) AmountPicker(entry.amount, color.code, onAmount)
                     if (entry.notes.isNotBlank() && !showNotes) {
                         Text(
                             entry.notes,
@@ -220,6 +239,7 @@ fun FlossCard(
                     Icon(Icons.Filled.Edit, contentDescription = "Notes for DMC ${color.code}")
                 }
             }
+            if (similar != null) SimilarStrip(similar, stash, onPickSimilar)
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -240,12 +260,89 @@ fun FlossCard(
     }
 }
 
+/** Small "Full / Partly used / Nearly empty" line under the name; tap to change. */
 @Composable
-private fun Swatch(color: DmcColor) {
+private fun AmountPicker(amount: Amount, code: String, onAmount: (Amount) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier
+                .clickable { open = true }
+                .padding(vertical = 2.dp)
+                .semantics { contentDescription = "Amount for DMC $code: ${amount.label}. Tap to change." },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AmountMeter(amount)
+            Spacer(Modifier.width(6.dp))
+            Text(amount.label, style = MaterialTheme.typography.labelLarge)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Amount.entries.forEach { a ->
+                DropdownMenuItem(
+                    text = { Text(a.label) },
+                    leadingIcon = { AmountMeter(a) },
+                    onClick = { onAmount(a); open = false },
+                )
+            }
+        }
+    }
+}
+
+/** Three little bars, like a battery: 3 = full, 2 = partly used, 1 = nearly empty. */
+@Composable
+private fun AmountMeter(amount: Amount) {
+    val filled = when (amount) { Amount.Full -> 3; Amount.PartlyUsed -> 2; Amount.NearlyEmpty -> 1 }
+    val on = if (amount == Amount.NearlyEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val off = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+        for (i in 1..3) {
+            Box(Modifier.size(width = 5.dp, height = (4 + i * 3).dp).background(if (i <= filled) on else off, RoundedCornerShape(1.dp)))
+        }
+    }
+}
+
+/** Row of the closest-looking DMC colours. A tick means you own it. Tap one to search for it. */
+@Composable
+private fun SimilarStrip(similar: List<DmcColor>, stash: Map<String, InventoryEntry>, onPick: (String) -> Unit) {
+    Column(Modifier.padding(top = 8.dp)) {
+        Text("Closest colours  (✓ = you own it)", style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            similar.forEach { c ->
+                val owned = stash[c.code]?.isOwned == true
+                val textColor = if (c.isLight) Color.Black else Color.White
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .aspectRatio(1f)
+                        .background(Color(c.argb), RoundedCornerShape(8.dp))
+                        .border(
+                            if (owned) 2.dp else 1.dp,
+                            if (owned) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.25f),
+                            RoundedCornerShape(8.dp),
+                        )
+                        .clickable { onPick(c.code) }
+                        .semantics { contentDescription = "DMC ${c.code} ${c.name}${if (owned) ", owned" else ""}" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        (if (owned) "✓" else "") + c.code,
+                        color = textColor, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Swatch(color: DmcColor, onClick: () -> Unit = {}) {
     val textColor = if (color.isLight) Color.Black else Color.White
     Box(
         Modifier
             .size(64.dp)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "DMC ${color.code}. Tap to show closest colours." }
             .background(Color(color.argb), RoundedCornerShape(12.dp))
             .border(1.dp, Color.Black.copy(alpha = 0.25f), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center,

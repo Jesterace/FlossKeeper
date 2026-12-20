@@ -129,6 +129,7 @@ fun FlossKeeperApp(
             modifier = Modifier.padding(padding),
             filter = filter,
             onFilterChange = { viewModel.filter.value = it },
+            onAmount = viewModel::setAmount,
         )
         AppTab.Missing -> ShoppingScreen(viewModel.colors, stash, Modifier.padding(padding))
         AppTab.Planner -> PlannerScreen(

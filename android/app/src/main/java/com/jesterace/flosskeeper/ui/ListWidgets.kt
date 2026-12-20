@@ -46,30 +46,18 @@ fun shareText(context: Context, subject: String, text: String) {
     context.startActivity(Intent.createChooser(send, subject).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-@Composable
-fun SmallSwatch(color: DmcColor) {
-    val textColor = if (color.isLight) Color.Black else Color.White
-    Box(
-        Modifier
-            .size(48.dp)
-            .background(Color(color.argb), RoundedCornerShape(10.dp))
-            .border(1.dp, Color.Black.copy(alpha = 0.25f), RoundedCornerShape(10.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(color.code, color = textColor, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
-    }
-}
+/** One compact colour row, filled with the thread colour: code, name, and an optional line under the name. */
+/** Black or white text, whichever reads best on this thread colour. */
+val DmcColor.inkColor: Color get() = if (isLight) Color.Black else Color.White
 
-/** One compact colour row: swatch, code, name, and an optional line under the name. */
 @Composable
 fun ColorRow(color: DmcColor, detail: String? = null, badge: @Composable (() -> Unit)? = null) {
+    val ink = color.inkColor
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth().border(1.dp, ink.copy(alpha = 0.3f), CardDefaults.shape),
+        colors = CardDefaults.cardColors(containerColor = Color(color.argb), contentColor = ink),
     ) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallSwatch(color)
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 Text("DMC ${color.code}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(color.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

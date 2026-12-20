@@ -66,7 +66,11 @@ fun CollectionScreen(
     filter: FilterMode = FilterMode.All,
     onFilterChange: (FilterMode) -> Unit = {},
 ) {
-    val visible = StashQueries.filter(colors, stash, search, filter)
+    // The colour whose notes box is open stays in the list even if editing its notes
+    // means it no longer matches the search or filter.
+    var notesOpenFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val matching = StashQueries.filter(colors, stash, search, filter).map { it.code }.toHashSet()
+    val visible = colors.filter { it.code == notesOpenFor || it.code in matching }
 
     Column(modifier.fillMaxSize()) {
         SummaryLine(stash)
@@ -107,6 +111,10 @@ fun CollectionScreen(
                 FlossCard(
                     color = color,
                     entry = stash[color.code] ?: InventoryEntry(),
+                    showNotes = notesOpenFor == color.code,
+                    onToggleNotes = {
+                        notesOpenFor = if (notesOpenFor == color.code) null else color.code
+                    },
                     onBobbins = { onBobbins(color.code, it) },
                     onSkeins = { onSkeins(color.code, it) },
                     onNotes = { onNotes(color.code, it) },
@@ -157,11 +165,12 @@ private fun SummaryLine(stash: Map<String, InventoryEntry>) {
 fun FlossCard(
     color: DmcColor,
     entry: InventoryEntry,
+    showNotes: Boolean,
+    onToggleNotes: () -> Unit,
     onBobbins: (Int) -> Unit,
     onSkeins: (Int) -> Unit,
     onNotes: (String) -> Unit,
 ) {
-    var showNotes by rememberSaveable(color.code) { mutableStateOf(false) }
     val owned = entry.isOwned
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -195,7 +204,7 @@ fun FlossCard(
                         )
                     }
                 }
-                IconButton(onClick = { showNotes = !showNotes }) {
+                IconButton(onClick = onToggleNotes) {
                     Icon(Icons.Filled.Edit, contentDescription = "Notes for DMC ${color.code}")
                 }
             }

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -54,6 +55,20 @@ class ScreenshotTest {
         search = "red"
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("screenshots/search_red.png")
+    }
+
+    @Test fun notesEditStaysVisibleDuringNoteSearch() {
+        var stash by mutableStateOf(mapOf("310" to InventoryEntry(1, 0, "border")))
+        compose.setContent {
+            FlossKeeperTheme(dark = false) {
+                CollectionScreen(colors, stash, "border", {}, { _, _ -> }, { _, _ -> },
+                    { c, n -> stash = stash + (c to stash.getValue(c).copy(notes = n)) })
+            }
+        }
+        compose.onNodeWithContentDescription("Notes for DMC 310").performClick()
+        compose.onNodeWithText("Notes").performTextReplacement("x")
+        compose.onNodeWithContentDescription("Notes for DMC 310").assertExists()
+        org.junit.Assert.assertEquals("x", stash.getValue("310").notes)
     }
 
     @Test fun darkTheme() {

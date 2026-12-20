@@ -15,15 +15,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jesterace.flosskeeper.data.DmcColor
+import com.jesterace.flosskeeper.data.FilterMode
+import com.jesterace.flosskeeper.data.StashQueries
 import com.jesterace.flosskeeper.data.InventoryEntry
 
 /** Main list of DMC colours with bobbin/skein counters and notes. */
@@ -58,17 +63,14 @@ fun CollectionScreen(
     onSkeins: (code: String, delta: Int) -> Unit,
     onNotes: (code: String, notes: String) -> Unit,
     modifier: Modifier = Modifier,
+    filter: FilterMode = FilterMode.All,
+    onFilterChange: (FilterMode) -> Unit = {},
 ) {
     // The colour whose notes box is open stays in the list even if editing its notes
-    // means it no longer matches the search.
+    // means it no longer matches the search or filter.
     var notesOpenFor by rememberSaveable { mutableStateOf<String?>(null) }
-    val query = search.trim().lowercase()
-    val visible = if (query.isEmpty()) colors else colors.filter { c ->
-        c.code == notesOpenFor ||
-            c.code.lowercase().contains(query) ||
-            c.name.lowercase().contains(query) ||
-            (stash[c.code]?.notes?.lowercase()?.contains(query) == true)
-    }
+    val matching = StashQueries.filter(colors, stash, search, filter).map { it.code }.toHashSet()
+    val visible = colors.filter { it.code == notesOpenFor || it.code in matching }
 
     Column(modifier.fillMaxSize()) {
         SummaryLine(stash)
@@ -87,11 +89,19 @@ fun CollectionScreen(
             },
             placeholder = { Text("Search code, name or notes") },
         )
+        FilterChips(colors, stash, filter, onFilterChange)
         Text(
             "Showing ${visible.size} of ${colors.size} colours",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
         )
+        if (visible.isEmpty()) {
+            Text(
+                "No colours match. Tap \"All\" or clear the search.",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -110,6 +120,31 @@ fun CollectionScreen(
                     onNotes = { onNotes(color.code, it) },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun FilterChips(
+    colors: List<DmcColor>,
+    stash: Map<String, InventoryEntry>,
+    selected: FilterMode,
+    onSelect: (FilterMode) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(FilterMode.entries.toList(), key = { it.name }) { mode ->
+            val count = StashQueries.count(colors, stash, mode)
+            FilterChip(
+                selected = mode == selected,
+                onClick = { onSelect(mode) },
+                label = { Text("${mode.label} ($count)") },
+                leadingIcon = if (mode == selected) {
+                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else null,
+            )
         }
     }
 }

@@ -2,6 +2,7 @@ package com.jesterace.flosskeeper.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.jesterace.flosskeeper.data.Amount
 import com.jesterace.flosskeeper.data.DmcColor
 import com.jesterace.flosskeeper.data.DmcColors
 import com.jesterace.flosskeeper.data.FilterMode
@@ -24,5 +25,6 @@ class FlossViewModel(app: Application) : AndroidViewModel(app) {
 
     fun adjustBobbins(code: String, delta: Int) = repository.adjustBobbins(code, delta)
     fun adjustSkeins(code: String, delta: Int) = repository.adjustSkeins(code, delta)
+    fun setAmount(code: String, amount: Amount) = repository.setAmount(code, amount)
     fun setNotes(code: String, notes: String) = repository.setNotes(code, notes)
 }

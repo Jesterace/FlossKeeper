@@ -10,6 +10,7 @@ enum class FilterMode(val label: String) {
     BobbinsOnly("Bobbins only"),
     SkeinsOnly("Skeins only"),
     LowStock("Low stock"),
+    RunningLow("Partly used or nearly empty"),
     WithNotes("With notes");
 
     fun matches(e: InventoryEntry): Boolean = when (this) {
@@ -19,6 +20,7 @@ enum class FilterMode(val label: String) {
         BobbinsOnly -> e.bobbins > 0 && e.skeins == 0
         SkeinsOnly -> e.skeins > 0 && e.bobbins == 0
         LowStock -> e.isOwned && e.total <= 1
+        RunningLow -> e.isOwned && e.amount != Amount.Full
         WithNotes -> e.notes.isNotBlank()
     }
 }
@@ -114,7 +116,7 @@ object StashQueries {
         sb.append("\nFull Detail\n-----------\n")
         req.forEach {
             val e = entry(stash, it.code)
-            sb.append("DMC ${it.code} - ${it.name} | ${if (e.isOwned) "OWNED" else "MISSING"} | bobbins: ${e.bobbins} | skeins: ${e.skeins}\n")
+            sb.append("DMC ${it.code} - ${it.name} | ${if (e.isOwned) "OWNED" else "MISSING"} | bobbins: ${e.bobbins} | skeins: ${e.skeins}${if (e.isOwned && e.amount != Amount.Full) " | ${e.amount.label.lowercase()}" else ""}\n")
         }
         return sb.toString()
     }

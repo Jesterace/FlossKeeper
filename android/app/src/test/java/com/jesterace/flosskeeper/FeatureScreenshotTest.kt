@@ -5,12 +5,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.jesterace.flosskeeper.data.DmcColors
 import com.jesterace.flosskeeper.data.FilterMode
 import com.jesterace.flosskeeper.data.InventoryEntry
@@ -52,12 +54,32 @@ class FeatureScreenshotTest {
                 }
             }
         }
+        compose.onNodeWithText("Filter: All").performClick()
         compose.onNodeWithText("Owned (4)").performClick()
+        compose.onNodeWithText("Filter: Owned").assertExists()
         compose.onNodeWithText("Showing 4 of ${colors.size} colours").assertExists()
         compose.onRoot().captureRoboImage("screenshots/filter_owned.png")
         filter = FilterMode.LowStock
         compose.onNodeWithText("Showing 1 of ${colors.size} colours").assertExists()
         compose.onRoot().captureRoboImage("screenshots/filter_low_stock.png")
+    }
+
+    /** Narrow window (like a 480 px Waydroid window): filter stays one line; every option is in the dropdown. */
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Config(qualifiers = "w320dp-h640dp-mdpi")
+    @Test fun filtersWrapOnNarrowScreen() {
+        compose.setContent {
+            FlossKeeperTheme(dark = true) {
+                Surface { CollectionScreen(colors, stash, "", {}, { _, _ -> }, { _, _ -> }, { _, _ -> }) }
+            }
+        }
+        compose.onNodeWithText("Filter: All").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("screenshots/filters_narrow.png")
+        compose.onNodeWithText("Filter: All").performClick()
+        FilterMode.entries.forEach { mode ->
+            compose.onNodeWithText("${mode.label} (", substring = true).assertIsDisplayed()
+        }
+        captureScreenRoboImage("screenshots/filters_menu_open.png")
     }
 
     @Test fun missingList() {

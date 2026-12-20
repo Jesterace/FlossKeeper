@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
@@ -26,12 +26,14 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,15 +91,10 @@ fun CollectionScreen(
             },
             placeholder = { Text("Search code, name or notes") },
         )
-        FilterChips(colors, stash, filter, onFilterChange)
-        Text(
-            "Showing ${visible.size} of ${colors.size} colours",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-        )
+        FilterBar(colors, stash, filter, onFilterChange, shown = visible.size)
         if (visible.isEmpty()) {
             Text(
-                "No colours match. Tap \"All\" or clear the search.",
+                "No colours match. Set the filter to \"All\" or clear the search.",
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(16.dp),
             )
@@ -124,27 +121,42 @@ fun CollectionScreen(
     }
 }
 
+/** One compact line: how many colours are shown, and a dropdown to pick the filter. */
 @Composable
-private fun FilterChips(
+private fun FilterBar(
     colors: List<DmcColor>,
     stash: Map<String, InventoryEntry>,
     selected: FilterMode,
     onSelect: (FilterMode) -> Unit,
+    shown: Int,
 ) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        items(FilterMode.entries.toList(), key = { it.name }) { mode ->
-            val count = StashQueries.count(colors, stash, mode)
-            FilterChip(
-                selected = mode == selected,
-                onClick = { onSelect(mode) },
-                label = { Text("${mode.label} ($count)") },
-                leadingIcon = if (mode == selected) {
-                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                } else null,
-            )
+        Text(
+            "Showing $shown of ${colors.size} colours",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f),
+        )
+        Box {
+            TextButton(onClick = { open = true }) {
+                Text("Filter: ${selected.label}")
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                FilterMode.entries.forEach { mode ->
+                    DropdownMenuItem(
+                        text = { Text("${mode.label} (${StashQueries.count(colors, stash, mode)})") },
+                        onClick = { onSelect(mode); open = false },
+                        leadingIcon = {
+                            if (mode == selected) Icon(Icons.Filled.Check, contentDescription = "Selected")
+                            else Spacer(Modifier.size(24.dp))
+                        },
+                    )
+                }
+            }
         }
     }
 }

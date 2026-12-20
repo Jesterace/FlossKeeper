@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.remember
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -30,6 +34,10 @@ import com.jesterace.flosskeeper.ui.FlossKeeperTheme
 import com.jesterace.flosskeeper.ui.FlossViewModel
 import com.jesterace.flosskeeper.ui.PlannerScreen
 import com.jesterace.flosskeeper.ui.ShoppingScreen
+import com.jesterace.flosskeeper.ui.ThemeColor
+import com.jesterace.flosskeeper.ui.ThemeMode
+import com.jesterace.flosskeeper.ui.ThemePickerDialog
+import com.jesterace.flosskeeper.ui.ThemePrefs
 
 class MainActivity : ComponentActivity() {
     private val viewModel: FlossViewModel by viewModels()
@@ -37,22 +45,57 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val prefs = ThemePrefs(this)
         setContent {
-            FlossKeeperTheme { FlossKeeperApp(viewModel) }
+            var mode by remember { mutableStateOf(prefs.mode) }
+            var color by remember { mutableStateOf(prefs.color) }
+            val dark = when (mode) {
+                ThemeMode.System -> isSystemInDarkTheme()
+                ThemeMode.Light -> false
+                ThemeMode.Dark -> true
+            }
+            FlossKeeperTheme(dark = dark, color = color) {
+                FlossKeeperApp(
+                    viewModel,
+                    themeMode = mode,
+                    themeColor = color,
+                    onThemeMode = { mode = it; prefs.mode = it },
+                    onThemeColor = { color = it; prefs.color = it },
+                )
+            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FlossKeeperApp(viewModel: FlossViewModel) {
+fun FlossKeeperApp(
+    viewModel: FlossViewModel,
+    themeMode: ThemeMode = ThemeMode.System,
+    themeColor: ThemeColor = ThemeColor.Plum,
+    onThemeMode: (ThemeMode) -> Unit = {},
+    onThemeColor: (ThemeColor) -> Unit = {},
+) {
     val stash by viewModel.stash.collectAsStateWithLifecycle()
     val search by viewModel.search.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val patternInput by viewModel.patternInput.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(AppTab.Collection) }
+    var showTheme by rememberSaveable { mutableStateOf(false) }
+    if (showTheme) {
+        ThemePickerDialog(themeMode, themeColor, onThemeMode, onThemeColor, onDismiss = { showTheme = false })
+    }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("FlossKeeper") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("FlossKeeper") },
+                actions = {
+                    IconButton(onClick = { showTheme = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Theme")
+                    }
+                },
+            )
+        },
         bottomBar = {
             NavigationBar {
                 AppTab.entries.forEach { t ->

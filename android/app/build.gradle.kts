@@ -17,6 +17,13 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        // Shared debug key so each new test APK installs over the last one.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

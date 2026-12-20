@@ -127,7 +127,11 @@ fun CollectionScreen(
                     onToggleSimilar = {
                         similarOpenFor = if (similarOpenFor == color.code) null else color.code
                     },
-                    onPickSimilar = { code -> similarOpenFor = null; onSearchChange(code) },
+                    onPickSimilar = { code ->
+                        similarOpenFor = null
+                        onFilterChange(FilterMode.All)
+                        onSearchChange(code)
+                    },
                 )
             }
         }

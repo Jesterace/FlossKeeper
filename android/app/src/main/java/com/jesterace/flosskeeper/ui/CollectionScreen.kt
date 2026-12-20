@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -99,6 +100,14 @@ fun CollectionScreen(
                 }
             },
             placeholder = { Text("Search code, name or notes") },
+            shape = LocalLook.current.fieldShape,
+            colors = if (LocalLook.current == Look.Silk) {
+                OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    unfocusedBorderColor = Color.Transparent,
+                )
+            } else OutlinedTextFieldDefaults.colors(),
         )
         FilterBar(colors, stash, filter, onFilterChange, shown = visible.size)
         if (visible.isEmpty()) {
@@ -186,11 +195,56 @@ private fun SummaryLine(stash: Map<String, InventoryEntry>) {
     val owned = stash.values.count { it.isOwned }
     val bobbins = stash.values.sumOf { it.bobbins }
     val skeins = stash.values.sumOf { it.skeins }
-    Text(
-        "Owned: $owned colours  ·  Bobbins: $bobbins  ·  Skeins: $skeins",
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-    )
+    val look = LocalLook.current
+    if (look == Look.Classic) {
+        Text(
+            "Owned: $owned colours  ·  Bobbins: $bobbins  ·  Skeins: $skeins",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        )
+        return
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Owned: $owned colours, Bobbins: $bobbins, Skeins: $skeins"
+            },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        StatChip(owned, "colours", Modifier.weight(1f))
+        StatChip(bobbins, "bobbins", Modifier.weight(1f))
+        StatChip(skeins, "skeins", Modifier.weight(1f))
+    }
+}
+
+/** Small "12 colours" tile in the summary row. */
+@Composable
+private fun StatChip(value: Int, label: String, modifier: Modifier) {
+    val look = LocalLook.current
+    val scheme = MaterialTheme.colorScheme
+    val shape = when (look) {
+        Look.Bold -> RoundedCornerShape(6.dp)
+        Look.Stitch -> RoundedCornerShape(12.dp)
+        else -> RoundedCornerShape(50)
+    }
+    val bg = if (look == Look.Bold) scheme.primary else scheme.primaryContainer
+    val fg = if (look == Look.Bold) scheme.onPrimary else scheme.onPrimaryContainer
+    Row(
+        modifier
+            .clip(shape)
+            .background(bg)
+            .then(
+                if (look == Look.Stitch) Modifier.border(1.dp, fg.copy(alpha = 0.35f), shape) else Modifier,
+            )
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(value.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = fg)
+        Text(" $label", style = MaterialTheme.typography.labelMedium, color = fg, modifier = Modifier.padding(bottom = 2.dp))
+    }
 }
 
 @Composable
@@ -210,21 +264,14 @@ fun FlossCard(
 ) {
     val owned = entry.isOwned
     val ink = color.inkColor
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, ink.copy(alpha = 0.3f), CardDefaults.shape),
-        colors = CardDefaults.cardColors(containerColor = Color(color.argb), contentColor = ink),
-    ) {
-        Column(Modifier.padding(12.dp)) {
+    val look = LocalLook.current
+    val classic = look == Look.Classic
+    ThreadTile(color) {
+        Column(Modifier.padding(if (classic) 12.dp else 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "DMC ${color.code}",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        CodeTitle(color.code)
                         if (owned) {
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.Filled.Check, contentDescription = "Owned", modifier = Modifier.size(22.dp))
@@ -233,7 +280,7 @@ fun FlossCard(
                     Text(
                         color.name,
                         style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 2,
+                        maxLines = if (classic) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (owned) AmountPicker(entry.amount, color.code, onAmount)
@@ -258,11 +305,17 @@ fun FlossCard(
             }
             if (similar != null) SimilarStrip(similar, stash, onPickSimilar)
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
+                Modifier.fillMaxWidth().padding(top = if (classic) 8.dp else 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Counter("Bobbins", entry.bobbins, color.code, onBobbins)
-                Counter("Skeins", entry.skeins, color.code, onSkeins)
+                if (classic) {
+                    Counter("Bobbins", entry.bobbins, color.code, onBobbins)
+                    Counter("Skeins", entry.skeins, color.code, onSkeins)
+                } else {
+                    CompactCounter("Bobbins", entry.bobbins, color.code, onBobbins)
+                    CompactCounter("Skeins", entry.skeins, color.code, onSkeins)
+                }
             }
             if (showNotes) {
                 var text by remember(color.code) { mutableStateOf(entry.notes) }
@@ -271,6 +324,7 @@ fun FlossCard(
                     onValueChange = { text = it; onNotes(it) },
                     label = { Text("Notes") },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    shape = look.fieldShape,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = ink, unfocusedTextColor = ink, cursorColor = ink,
                         focusedBorderColor = ink, unfocusedBorderColor = ink.copy(alpha = 0.6f),
@@ -278,6 +332,75 @@ fun FlossCard(
                     ),
                 )
             }
+        }
+    }
+}
+
+/** "DMC 310" heading, styled for the current look. */
+@Composable
+private fun CodeTitle(code: String) {
+    when (LocalLook.current) {
+        Look.Classic -> Text("DMC $code", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Look.Silk -> Row(verticalAlignment = Alignment.Bottom) {
+            Text("DMC ", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 3.dp))
+            Text(code, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        Look.Bold -> Row(verticalAlignment = Alignment.Bottom) {
+            Text(code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+            Text(" DMC", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.5.sp, modifier = Modifier.padding(bottom = 5.dp))
+        }
+        Look.Stitch -> Text("DMC $code", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+/** Counter on one line ("Bobbins  − 2 +"), shaped for the current look. */
+@Composable
+private fun CompactCounter(label: String, count: Int, code: String, onChange: (Int) -> Unit) {
+    val look = LocalLook.current
+    val ink = LocalContentColor.current
+    val btn = if (look == Look.Bold) 36.dp else 40.dp
+    @Composable
+    fun Step(sign: String, delta: Int, enabled: Boolean, desc: String) {
+        val shape = when (look) {
+            Look.Stitch -> RoundedCornerShape(10.dp)
+            else -> RoundedCornerShape(50)
+        }
+        val bg = when (look) {
+            Look.Bold -> Color.Transparent
+            else -> ink.copy(alpha = if (enabled) 0.18f else 0.07f)
+        }
+        Box(
+            Modifier
+                .size(btn)
+                .clip(shape)
+                .background(bg)
+                .clickable(enabled = enabled) { onChange(delta) }
+                .semantics { contentDescription = desc },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(sign, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ink.copy(alpha = if (enabled) 1f else 0.35f))
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (look == Look.Bold) label.uppercase() else label,
+            style = if (look == Look.Bold) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+            letterSpacing = if (look == Look.Bold) 1.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = if (look == Look.Bold) Modifier.clip(RoundedCornerShape(50)).background(ink.copy(alpha = 0.13f)) else Modifier,
+        ) {
+            Step("−", -1, count > 0, "Remove one $label, DMC $code")
+            Text(
+                count.toString(),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.width(if (look == Look.Bold) 28.dp else 34.dp),
+            )
+            Step("+", 1, true, "Add one $label, DMC $code")
         }
     }
 }

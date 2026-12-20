@@ -36,16 +36,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jesterace.flosskeeper.ui.BobbinMark
-import com.jesterace.flosskeeper.ui.Look
-import com.jesterace.flosskeeper.ui.LookFonts
-import com.jesterace.flosskeeper.ui.ProvideLook
 import com.jesterace.flosskeeper.ui.StitchLine
 import com.jesterace.flosskeeper.ui.CollectionScreen
 import com.jesterace.flosskeeper.ui.FlossKeeperTheme
@@ -98,8 +93,7 @@ fun FlossKeeperApp(
     themeColor: ThemeColor = ThemeColor.Plum,
     onThemeMode: (ThemeMode) -> Unit = {},
     onThemeColor: (ThemeColor) -> Unit = {},
-    look: Look = Look.Classic,
-) = ProvideLook(look) {
+) {
     val stash by viewModel.stash.collectAsStateWithLifecycle()
     val search by viewModel.search.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
@@ -110,7 +104,7 @@ fun FlossKeeperApp(
         ThemePickerDialog(themeMode, themeColor, onThemeMode, onThemeColor, onDismiss = { showTheme = false })
     }
     Scaffold(
-        topBar = { AppHeader(look, onSettings = { showTheme = true }) },
+        topBar = { AppHeader(onSettings = { showTheme = true }) },
         bottomBar = {
             NavigationBar {
                 AppTab.entries.forEach { t ->
@@ -148,48 +142,24 @@ fun FlossKeeperApp(
     }
 }
 
-/** Top bar with the app name, styled for the chosen look. */
+/** Top bar: bobbin logo and app name, with a stitched line underneath. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppHeader(look: Look, onSettings: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val settings: @Composable () -> Unit = {
-        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Theme") }
-    }
-    when (look) {
-        Look.Classic -> TopAppBar(title = { Text("FlossKeeper") }, actions = { settings() })
-        Look.Silk -> TopAppBar(
+private fun AppHeader(onSettings: () -> Unit) {
+    Column {
+        TopAppBar(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BobbinMark(28.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text("FlossKeeper", fontFamily = LookFonts.fraunces, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+                    BobbinMark(26.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("FlossKeeper", fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
                 }
             },
-            actions = { settings() },
-        )
-        Look.Bold -> TopAppBar(
-            title = {
-                Text("FLOSSKEEPER", fontFamily = LookFonts.grotesk, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, fontSize = 20.sp)
+            actions = {
+                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Theme") }
             },
-            actions = { settings() },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = scheme.primary, titleContentColor = scheme.onPrimary, actionIconContentColor = scheme.onPrimary,
-            ),
         )
-        Look.Stitch -> Column {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BobbinMark(26.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("FlossKeeper", fontFamily = LookFonts.nunito, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
-                    }
-                },
-                actions = { settings() },
-            )
-            StitchLine()
-        }
+        StitchLine()
     }
 }
 

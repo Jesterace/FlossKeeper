@@ -24,9 +24,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -100,14 +97,7 @@ fun CollectionScreen(
                 }
             },
             placeholder = { Text("Search code, name or notes") },
-            shape = LocalLook.current.fieldShape,
-            colors = if (LocalLook.current == Look.Silk) {
-                OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    unfocusedBorderColor = Color.Transparent,
-                )
-            } else OutlinedTextFieldDefaults.colors(),
+            shape = FieldShape,
         )
         FilterBar(colors, stash, filter, onFilterChange, shown = visible.size)
         if (visible.isEmpty()) {
@@ -195,15 +185,6 @@ private fun SummaryLine(stash: Map<String, InventoryEntry>) {
     val owned = stash.values.count { it.isOwned }
     val bobbins = stash.values.sumOf { it.bobbins }
     val skeins = stash.values.sumOf { it.skeins }
-    val look = LocalLook.current
-    if (look == Look.Classic) {
-        Text(
-            "Owned: $owned colours  ·  Bobbins: $bobbins  ·  Skeins: $skeins",
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-        )
-        return
-    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -222,22 +203,14 @@ private fun SummaryLine(stash: Map<String, InventoryEntry>) {
 /** Small "12 colours" tile in the summary row. */
 @Composable
 private fun StatChip(value: Int, label: String, modifier: Modifier) {
-    val look = LocalLook.current
-    val scheme = MaterialTheme.colorScheme
-    val shape = when (look) {
-        Look.Bold -> RoundedCornerShape(6.dp)
-        Look.Stitch -> RoundedCornerShape(12.dp)
-        else -> RoundedCornerShape(50)
-    }
-    val bg = if (look == Look.Bold) scheme.primary else scheme.primaryContainer
-    val fg = if (look == Look.Bold) scheme.onPrimary else scheme.onPrimaryContainer
+    val shape = RoundedCornerShape(12.dp)
+    val bg = MaterialTheme.colorScheme.primaryContainer
+    val fg = MaterialTheme.colorScheme.onPrimaryContainer
     Row(
         modifier
             .clip(shape)
             .background(bg)
-            .then(
-                if (look == Look.Stitch) Modifier.border(1.dp, fg.copy(alpha = 0.35f), shape) else Modifier,
-            )
+            .border(1.dp, fg.copy(alpha = 0.35f), shape)
             .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.Bottom,
@@ -264,10 +237,8 @@ fun FlossCard(
 ) {
     val owned = entry.isOwned
     val ink = color.inkColor
-    val look = LocalLook.current
-    val classic = look == Look.Classic
     ThreadTile(color) {
-        Column(Modifier.padding(if (classic) 12.dp else 14.dp)) {
+        Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -280,7 +251,7 @@ fun FlossCard(
                     Text(
                         color.name,
                         style = MaterialTheme.typography.bodyLarge,
-                        maxLines = if (classic) 2 else 1,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (owned) AmountPicker(entry.amount, color.code, onAmount)
@@ -305,17 +276,12 @@ fun FlossCard(
             }
             if (similar != null) SimilarStrip(similar, stash, onPickSimilar)
             Row(
-                Modifier.fillMaxWidth().padding(top = if (classic) 8.dp else 6.dp),
+                Modifier.fillMaxWidth().padding(top = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (classic) {
-                    Counter("Bobbins", entry.bobbins, color.code, onBobbins)
-                    Counter("Skeins", entry.skeins, color.code, onSkeins)
-                } else {
-                    CompactCounter("Bobbins", entry.bobbins, color.code, onBobbins)
-                    CompactCounter("Skeins", entry.skeins, color.code, onSkeins)
-                }
+                CompactCounter("Bobbins", entry.bobbins, color.code, onBobbins)
+                CompactCounter("Skeins", entry.skeins, color.code, onSkeins)
             }
             if (showNotes) {
                 var text by remember(color.code) { mutableStateOf(entry.notes) }
@@ -324,7 +290,7 @@ fun FlossCard(
                     onValueChange = { text = it; onNotes(it) },
                     label = { Text("Notes") },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    shape = look.fieldShape,
+                    shape = FieldShape,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = ink, unfocusedTextColor = ink, cursorColor = ink,
                         focusedBorderColor = ink, unfocusedBorderColor = ink.copy(alpha = 0.6f),
@@ -336,44 +302,23 @@ fun FlossCard(
     }
 }
 
-/** "DMC 310" heading, styled for the current look. */
+/** "DMC 310" heading. */
 @Composable
 private fun CodeTitle(code: String) {
-    when (LocalLook.current) {
-        Look.Classic -> Text("DMC $code", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Look.Silk -> Row(verticalAlignment = Alignment.Bottom) {
-            Text("DMC ", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 3.dp))
-            Text(code, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        }
-        Look.Bold -> Row(verticalAlignment = Alignment.Bottom) {
-            Text(code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
-            Text(" DMC", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.5.sp, modifier = Modifier.padding(bottom = 5.dp))
-        }
-        Look.Stitch -> Text("DMC $code", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-    }
+    Text("DMC $code", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
 }
 
-/** Counter on one line ("Bobbins  − 2 +"), shaped for the current look. */
+/** Counter on one line: "Bobbins  − 2 +". */
 @Composable
 private fun CompactCounter(label: String, count: Int, code: String, onChange: (Int) -> Unit) {
-    val look = LocalLook.current
     val ink = LocalContentColor.current
-    val btn = if (look == Look.Bold) 36.dp else 40.dp
     @Composable
     fun Step(sign: String, delta: Int, enabled: Boolean, desc: String) {
-        val shape = when (look) {
-            Look.Stitch -> RoundedCornerShape(10.dp)
-            else -> RoundedCornerShape(50)
-        }
-        val bg = when (look) {
-            Look.Bold -> Color.Transparent
-            else -> ink.copy(alpha = if (enabled) 0.18f else 0.07f)
-        }
         Box(
             Modifier
-                .size(btn)
-                .clip(shape)
-                .background(bg)
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(ink.copy(alpha = if (enabled) 0.18f else 0.07f))
                 .clickable(enabled = enabled) { onChange(delta) }
                 .semantics { contentDescription = desc },
             contentAlignment = Alignment.Center,
@@ -382,26 +327,16 @@ private fun CompactCounter(label: String, count: Int, code: String, onChange: (I
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 6.dp))
+        Step("−", -1, count > 0, "Remove one $label, DMC $code")
         Text(
-            if (look == Look.Bold) label.uppercase() else label,
-            style = if (look == Look.Bold) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-            letterSpacing = if (look == Look.Bold) 1.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
-            modifier = Modifier.padding(end = 6.dp),
+            count.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.width(34.dp),
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = if (look == Look.Bold) Modifier.clip(RoundedCornerShape(50)).background(ink.copy(alpha = 0.13f)) else Modifier,
-        ) {
-            Step("−", -1, count > 0, "Remove one $label, DMC $code")
-            Text(
-                count.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.width(if (look == Look.Bold) 28.dp else 34.dp),
-            )
-            Step("+", 1, true, "Add one $label, DMC $code")
-        }
+        Step("+", 1, true, "Add one $label, DMC $code")
     }
 }
 
@@ -476,40 +411,6 @@ private fun SimilarStrip(similar: List<DmcColor>, stash: Map<String, InventoryEn
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Counter(label: String, count: Int, code: String, onChange: (Int) -> Unit) {
-    val ink = LocalContentColor.current
-    val buttonColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = ink.copy(alpha = 0.16f), contentColor = ink,
-        disabledContainerColor = ink.copy(alpha = 0.06f), disabledContentColor = ink.copy(alpha = 0.35f),
-    )
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(
-                onClick = { onChange(-1) },
-                enabled = count > 0,
-                colors = buttonColors,
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "Remove one $label, DMC $code" },
-            ) { Text("−", fontSize = 24.sp) }
-            Text(
-                count.toString(),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(48.dp).clickable(enabled = false) {},
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            FilledTonalButton(
-                onClick = { onChange(1) },
-                colors = buttonColors,
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "Add one $label, DMC $code" },
-            ) { Text("+", fontSize = 24.sp) }
         }
     }
 }

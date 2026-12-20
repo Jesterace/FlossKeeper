@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -30,8 +31,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -206,23 +209,27 @@ fun FlossCard(
     onPickSimilar: (String) -> Unit = {},
 ) {
     val owned = entry.isOwned
+    val ink = color.inkColor
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (owned) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, ink.copy(alpha = 0.3f), CardDefaults.shape),
+        colors = CardDefaults.cardColors(containerColor = Color(color.argb), contentColor = ink),
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Swatch(color, onToggleSimilar)
-                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        "DMC ${color.code}",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "DMC ${color.code}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (owned) {
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Filled.Check, contentDescription = "Owned", modifier = Modifier.size(22.dp))
+                        }
+                    }
                     Text(
                         color.name,
                         style = MaterialTheme.typography.bodyLarge,
@@ -239,6 +246,12 @@ fun FlossCard(
                         )
                     }
                 }
+                TextButton(
+                    onClick = onToggleSimilar,
+                    colors = ButtonDefaults.textButtonColors(contentColor = ink),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.semantics { contentDescription = "DMC ${color.code}. Tap to show closest colours." },
+                ) { Text(if (similar != null) "Similar ▴" else "Similar ▾", fontWeight = FontWeight.Bold) }
                 IconButton(onClick = onToggleNotes) {
                     Icon(Icons.Filled.Edit, contentDescription = "Notes for DMC ${color.code}")
                 }
@@ -258,6 +271,11 @@ fun FlossCard(
                     onValueChange = { text = it; onNotes(it) },
                     label = { Text("Notes") },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ink, unfocusedTextColor = ink, cursorColor = ink,
+                        focusedBorderColor = ink, unfocusedBorderColor = ink.copy(alpha = 0.6f),
+                        focusedLabelColor = ink, unfocusedLabelColor = ink.copy(alpha = 0.8f),
+                    ),
                 )
             }
         }
@@ -297,8 +315,8 @@ private fun AmountPicker(amount: Amount, code: String, onAmount: (Amount) -> Uni
 @Composable
 private fun AmountMeter(amount: Amount) {
     val filled = when (amount) { Amount.Full -> 3; Amount.PartlyUsed -> 2; Amount.NearlyEmpty -> 1 }
-    val on = if (amount == Amount.NearlyEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-    val off = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+    val on = LocalContentColor.current
+    val off = on.copy(alpha = 0.3f)
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
         for (i in 1..3) {
             Box(Modifier.size(width = 5.dp, height = (4 + i * 3).dp).background(if (i <= filled) on else off, RoundedCornerShape(1.dp)))
@@ -321,8 +339,8 @@ private fun SimilarStrip(similar: List<DmcColor>, stash: Map<String, InventoryEn
                         .aspectRatio(1f)
                         .background(Color(c.argb), RoundedCornerShape(8.dp))
                         .border(
-                            if (owned) 2.dp else 1.dp,
-                            if (owned) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.25f),
+                            if (owned) 3.dp else 1.dp,
+                            if (owned) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.4f),
                             RoundedCornerShape(8.dp),
                         )
                         .clickable { onPick(c.code) }
@@ -340,29 +358,19 @@ private fun SimilarStrip(similar: List<DmcColor>, stash: Map<String, InventoryEn
 }
 
 @Composable
-private fun Swatch(color: DmcColor, onClick: () -> Unit = {}) {
-    val textColor = if (color.isLight) Color.Black else Color.White
-    Box(
-        Modifier
-            .size(64.dp)
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = "DMC ${color.code}. Tap to show closest colours." }
-            .background(Color(color.argb), RoundedCornerShape(12.dp))
-            .border(1.dp, Color.Black.copy(alpha = 0.25f), RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(color.code, color = textColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-    }
-}
-
-@Composable
 private fun Counter(label: String, count: Int, code: String, onChange: (Int) -> Unit) {
+    val ink = LocalContentColor.current
+    val buttonColors = ButtonDefaults.filledTonalButtonColors(
+        containerColor = ink.copy(alpha = 0.16f), contentColor = ink,
+        disabledContainerColor = ink.copy(alpha = 0.06f), disabledContentColor = ink.copy(alpha = 0.35f),
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = MaterialTheme.typography.labelLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(
                 onClick = { onChange(-1) },
                 enabled = count > 0,
+                colors = buttonColors,
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.size(48.dp).semantics { contentDescription = "Remove one $label, DMC $code" },
             ) { Text("−", fontSize = 24.sp) }
@@ -375,6 +383,7 @@ private fun Counter(label: String, count: Int, code: String, onChange: (Int) -> 
             )
             FilledTonalButton(
                 onClick = { onChange(1) },
+                colors = buttonColors,
                 contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.size(48.dp).semantics { contentDescription = "Add one $label, DMC $code" },
             ) { Text("+", fontSize = 24.sp) }

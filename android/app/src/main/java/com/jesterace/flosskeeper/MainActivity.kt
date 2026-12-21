@@ -32,6 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jesterace.flosskeeper.ui.BobbinMark
+import com.jesterace.flosskeeper.ui.StitchLine
 import com.jesterace.flosskeeper.ui.CollectionScreen
 import com.jesterace.flosskeeper.ui.FlossKeeperTheme
 import com.jesterace.flosskeeper.ui.FlossViewModel
@@ -94,16 +104,7 @@ fun FlossKeeperApp(
         ThemePickerDialog(themeMode, themeColor, onThemeMode, onThemeColor, onDismiss = { showTheme = false })
     }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("FlossKeeper") },
-                actions = {
-                    IconButton(onClick = { showTheme = true }) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Theme")
-                    }
-                },
-            )
-        },
+        topBar = { AppHeader(onSettings = { showTheme = true }) },
         bottomBar = {
             NavigationBar {
                 AppTab.entries.forEach { t ->
@@ -138,6 +139,27 @@ fun FlossKeeperApp(
             modifier = Modifier.padding(padding),
         )
         }
+    }
+}
+
+/** Top bar: bobbin logo and app name, with a stitched line underneath. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppHeader(onSettings: () -> Unit) {
+    Column {
+        TopAppBar(
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BobbinMark(26.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("FlossKeeper", fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+                }
+            },
+            actions = {
+                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Theme") }
+            },
+        )
+        StitchLine()
     }
 }
 

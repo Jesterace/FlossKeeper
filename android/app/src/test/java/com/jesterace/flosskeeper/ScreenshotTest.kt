@@ -49,7 +49,7 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("screenshots/collection.png")
         compose.onNodeWithContentDescription("Add one Bobbins, DMC 02").performClick()
         compose.onNodeWithContentDescription("Add one Bobbins, DMC 02").performClick()
-        compose.onNodeWithText("Owned: 3 colours  ·  Bobbins: 4  ·  Skeins: 2").assertExists()
+        compose.onNodeWithContentDescription("Owned: 3 colours, Bobbins: 4, Skeins: 2").assertExists()
         compose.onNodeWithContentDescription("Notes for DMC 01").performClick()
         compose.onRoot().captureRoboImage("screenshots/notes_open.png")
         search = "red"

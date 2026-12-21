@@ -64,6 +64,7 @@ fun PlannerScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
                     placeholder = { Text("310\n666\nBlanc\nB5200\n3847") },
                     label = { Text("Pattern colours") },
+                    shape = FieldShape,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {

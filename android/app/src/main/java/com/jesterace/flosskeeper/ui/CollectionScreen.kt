@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,9 +26,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -45,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -99,6 +99,7 @@ fun CollectionScreen(
                 }
             },
             placeholder = { Text("Search code, name or notes") },
+            shape = FieldShape,
         )
         FilterBar(colors, stash, filter, onFilterChange, shown = visible.size)
         if (visible.isEmpty()) {
@@ -186,13 +187,42 @@ private fun SummaryLine(stash: Map<String, InventoryEntry>) {
     val owned = stash.values.count { it.isOwned }
     val bobbins = stash.values.sumOf { it.bobbins }
     val skeins = stash.values.sumOf { it.skeins }
-    Text(
-        "Owned: $owned colours  ·  Bobbins: $bobbins  ·  Skeins: $skeins",
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Owned: $owned colours, Bobbins: $bobbins, Skeins: $skeins"
+            },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        StatChip(owned, "colours", Modifier.weight(1f))
+        StatChip(bobbins, "bobbins", Modifier.weight(1f))
+        StatChip(skeins, "skeins", Modifier.weight(1f))
+    }
 }
 
+/** Small "12 colours" tile in the summary row. */
+@Composable
+private fun StatChip(value: Int, label: String, modifier: Modifier) {
+    val shape = RoundedCornerShape(12.dp)
+    val bg = MaterialTheme.colorScheme.primaryContainer
+    val fg = MaterialTheme.colorScheme.onPrimaryContainer
+    Row(
+        modifier
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, fg.copy(alpha = 0.35f), shape)
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(value.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = fg)
+        Text(" $label", style = MaterialTheme.typography.labelMedium, color = fg, modifier = Modifier.padding(bottom = 2.dp))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FlossCard(
     color: DmcColor,
@@ -210,21 +240,12 @@ fun FlossCard(
 ) {
     val owned = entry.isOwned
     val ink = color.inkColor
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, ink.copy(alpha = 0.3f), CardDefaults.shape),
-        colors = CardDefaults.cardColors(containerColor = Color(color.argb), contentColor = ink),
-    ) {
-        Column(Modifier.padding(12.dp)) {
+    ThreadTile(color) {
+        Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "DMC ${color.code}",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        CodeTitle(color.code)
                         if (owned) {
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.Filled.Check, contentDescription = "Owned", modifier = Modifier.size(22.dp))
@@ -233,7 +254,7 @@ fun FlossCard(
                     Text(
                         color.name,
                         style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (owned) AmountPicker(entry.amount, color.code, onAmount)
@@ -257,12 +278,16 @@ fun FlossCard(
                 }
             }
             if (similar != null) SimilarStrip(similar, stash, onPickSimilar)
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
+            // Both counters on one line when they fit; on small screens or with large text
+            // the Skeins counter moves to its own line instead of being squashed.
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Counter("Bobbins", entry.bobbins, color.code, onBobbins)
-                Counter("Skeins", entry.skeins, color.code, onSkeins)
+                CompactCounter("Bobbins", entry.bobbins, color.code, onBobbins)
+                CompactCounter("Skeins", entry.skeins, color.code, onSkeins)
             }
             if (showNotes) {
                 var text by remember(color.code) { mutableStateOf(entry.notes) }
@@ -271,6 +296,7 @@ fun FlossCard(
                     onValueChange = { text = it; onNotes(it) },
                     label = { Text("Notes") },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    shape = FieldShape,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = ink, unfocusedTextColor = ink, cursorColor = ink,
                         focusedBorderColor = ink, unfocusedBorderColor = ink.copy(alpha = 0.6f),
@@ -279,6 +305,44 @@ fun FlossCard(
                 )
             }
         }
+    }
+}
+
+/** "DMC 310" heading. */
+@Composable
+private fun CodeTitle(code: String) {
+    Text("DMC $code", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+}
+
+/** Counter on one line: "Bobbins  − 2 +". */
+@Composable
+private fun CompactCounter(label: String, count: Int, code: String, onChange: (Int) -> Unit) {
+    val ink = LocalContentColor.current
+    @Composable
+    fun Step(sign: String, delta: Int, enabled: Boolean, desc: String) {
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(ink.copy(alpha = if (enabled) 0.18f else 0.07f))
+                .clickable(enabled = enabled) { onChange(delta) }
+                .semantics { contentDescription = desc },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(sign, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ink.copy(alpha = if (enabled) 1f else 0.35f))
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 6.dp))
+        Step("−", -1, count > 0, "Remove one $label, DMC $code")
+        Text(
+            count.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.width(34.dp),
+        )
+        Step("+", 1, true, "Add one $label, DMC $code")
     }
 }
 
@@ -353,40 +417,6 @@ private fun SimilarStrip(similar: List<DmcColor>, stash: Map<String, InventoryEn
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Counter(label: String, count: Int, code: String, onChange: (Int) -> Unit) {
-    val ink = LocalContentColor.current
-    val buttonColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = ink.copy(alpha = 0.16f), contentColor = ink,
-        disabledContainerColor = ink.copy(alpha = 0.06f), disabledContentColor = ink.copy(alpha = 0.35f),
-    )
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalButton(
-                onClick = { onChange(-1) },
-                enabled = count > 0,
-                colors = buttonColors,
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "Remove one $label, DMC $code" },
-            ) { Text("−", fontSize = 24.sp) }
-            Text(
-                count.toString(),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(48.dp).clickable(enabled = false) {},
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            FilledTonalButton(
-                onClick = { onChange(1) },
-                colors = buttonColors,
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "Add one $label, DMC $code" },
-            ) { Text("+", fontSize = 24.sp) }
         }
     }
 }

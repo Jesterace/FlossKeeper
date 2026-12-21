@@ -96,7 +96,7 @@ fun FlossKeeperTheme(
     } else {
         scheme(color, dark)
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme, typography = StitchTypography, content = content)
 }
 
 /** Saves the theme choice on the phone so it is kept after closing the app. */

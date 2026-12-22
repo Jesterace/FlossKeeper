@@ -15,7 +15,11 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jesterace.flosskeeper.ui.BackupActions
+import com.jesterace.flosskeeper.ui.BackupFeedback
 import com.jesterace.flosskeeper.ui.BobbinMark
 import com.jesterace.flosskeeper.ui.StitchLine
 import com.jesterace.flosskeeper.ui.CollectionScreen
@@ -51,6 +58,7 @@ import com.jesterace.flosskeeper.ui.ThemeColor
 import com.jesterace.flosskeeper.ui.ThemeMode
 import com.jesterace.flosskeeper.ui.ThemePickerDialog
 import com.jesterace.flosskeeper.ui.ThemePrefs
+import com.jesterace.flosskeeper.ui.rememberBackupActions
 
 class MainActivity : ComponentActivity() {
     private val viewModel: FlossViewModel by viewModels()
@@ -103,8 +111,12 @@ fun FlossKeeperApp(
     if (showTheme) {
         ThemePickerDialog(themeMode, themeColor, onThemeMode, onThemeColor, onDismiss = { showTheme = false })
     }
+    val backup = rememberBackupActions(viewModel)
+    val snackbar = remember { SnackbarHostState() }
+    BackupFeedback(viewModel, snackbar)
     Scaffold(
-        topBar = { AppHeader(onSettings = { showTheme = true }) },
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = { AppHeader(onTheme = { showTheme = true }, backup = backup) },
         bottomBar = {
             NavigationBar {
                 AppTab.entries.forEach { t ->
@@ -145,7 +157,9 @@ fun FlossKeeperApp(
 /** Top bar: bobbin logo and app name, with a stitched line underneath. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppHeader(onSettings: () -> Unit) {
+private fun AppHeader(onTheme: () -> Unit, backup: BackupActions) {
+    var menuOpen by remember { mutableStateOf(false) }
+    fun pick(action: () -> Unit) { menuOpen = false; action() }
     Column {
         TopAppBar(
             title = {
@@ -156,7 +170,16 @@ private fun AppHeader(onSettings: () -> Unit) {
                 }
             },
             actions = {
-                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Theme") }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text("Theme") }, onClick = { pick(onTheme) })
+                        DropdownMenuItem(text = { Text("Save backup") }, onClick = { pick(backup.save) })
+                        DropdownMenuItem(text = { Text("Restore backup") }, onClick = { pick(backup.restore) })
+                    }
+                }
             },
         )
         StitchLine()

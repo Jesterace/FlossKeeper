@@ -26,6 +26,12 @@ class FlossRepository(private val file: File) {
 
     fun setNotes(code: String, notes: String) = edit(code) { it.copy(notes = notes) }
 
+    /** Swaps the whole collection, for restoring a backup. */
+    fun replaceAll(stash: Map<String, InventoryEntry>) {
+        _stash.value = stash.filterValues { !it.isEmpty }
+        save()
+    }
+
     private fun edit(code: String, change: (InventoryEntry) -> InventoryEntry) {
         _stash.update { current ->
             val updated = change(current[code] ?: InventoryEntry())

@@ -45,7 +45,8 @@ class ThemeScreenshotTest {
                 FlossKeeperApp(vm, mode, color, { mode = it }, { color = it })
             }
         }
-        compose.onNodeWithContentDescription("Theme").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Theme").performClick()
         compose.onNodeWithText("Light or dark").assertExists()
         compose.onNodeWithText("Ocean").performClick()
         assertEquals(ThemeColor.Ocean, color)

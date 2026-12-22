@@ -7,7 +7,8 @@ package com.jesterace.flosskeeper.data
  * No Android dependencies, so it can be unit tested on the JVM.
  */
 object StashTsv {
-    private const val HEADER_V2 = "# FlossKeeper collection v2"
+    const val HEADER_PREFIX = "# FlossKeeper collection v"
+    const val HEADER_V2 = HEADER_PREFIX + "2"
 
     fun write(stash: Map<String, InventoryEntry>): String = buildString {
         append("$HEADER_V2\n")

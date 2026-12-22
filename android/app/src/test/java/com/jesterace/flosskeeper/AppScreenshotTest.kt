@@ -70,7 +70,8 @@ class AppScreenshotTest {
 
     @Test fun themeDialog() {
         app(false)
-        compose.onNodeWithContentDescription("Theme").performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Theme").performClick()
         captureScreenRoboImage("screenshots/app/theme_dialog.png")
     }
 }

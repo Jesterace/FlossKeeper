@@ -2,6 +2,7 @@ package com.jesterace.flosskeeper.ui
 
 import android.app.Application
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jesterace.flosskeeper.data.Amount
@@ -11,6 +12,9 @@ import com.jesterace.flosskeeper.data.DmcColors
 import com.jesterace.flosskeeper.data.FilterMode
 import com.jesterace.flosskeeper.data.FlossRepository
 import com.jesterace.flosskeeper.data.InventoryEntry
+import com.jesterace.flosskeeper.data.PatternKeyFinder
+import com.jesterace.flosskeeper.data.PatternPdf
+import com.jesterace.flosskeeper.data.PatternScan
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -62,10 +66,71 @@ class FlossViewModel(app: Application) : AndroidViewModel(app) {
         val before = stash.value
         pendingRestore.value = null
         repository.replaceAll(backup)
-        backupMessage.value = BackupMessage("Backup restored.", undo = before)
+        backupMessage.value = BackupMessage("Backup restored.") { repository.replaceAll(before) }
     }
 
     fun cancelRestore() { pendingRestore.value = null }
+
+    /** A pattern's colours, waiting for the user to check them. */
+    val patternReview = MutableStateFlow<PatternReview?>(null)
+    val readingPattern = MutableStateFlow(false)
+
+    fun importPattern(uri: Uri) {
+        if (!readingPattern.compareAndSet(expect = false, update = true)) return
+        fileJob("Couldn't read that PDF.") {
+            try {
+                val (name, scan) = withContext(Dispatchers.IO) { displayName(uri) to scanPattern(uri) }
+                val found = scan.sure.isNotEmpty() || scan.unsure.isNotEmpty()
+                when {
+                    found -> patternReview.value = PatternReview(name, scan, scan.sure.map { it.code }.toSet())
+                    scan.hasText -> backupMessage.value = BackupMessage("No DMC colours found in that PDF.")
+                    else -> backupMessage.value =
+                        BackupMessage("That PDF is a scan or picture, so its colours can't be read yet.")
+                }
+            } catch (e: PatternPdf.Locked) {
+                backupMessage.value = BackupMessage("That PDF needs a password, so it can't be read.")
+            } finally {
+                readingPattern.value = false
+            }
+        }
+    }
+
+    fun togglePatternColor(code: String) {
+        val review = patternReview.value ?: return
+        patternReview.value = review.copy(ticked = if (code in review.ticked) review.ticked - code else review.ticked + code)
+    }
+
+    fun usePattern() {
+        val review = patternReview.value ?: return
+        val before = patternInput.value
+        patternReview.value = null
+        patternInput.value = colors.filter { it.code in review.ticked }.joinToString(", ") { it.code }
+        if (before.isNotBlank()) {
+            backupMessage.value = BackupMessage("Replaced the colours that were there.") { patternInput.value = before }
+        }
+    }
+
+    fun cancelPattern() { patternReview.value = null }
+
+    private fun scanPattern(uri: Uri): PatternScan {
+        // PDFs are read back to front, so the whole file has to be on the phone first.
+        val copy = File.createTempFile("pattern", ".pdf", getApplication<Application>().cacheDir)
+        try {
+            val input = resolver.openInputStream(uri) ?: throw IOException("no input")
+            input.use { from -> copy.outputStream().use { from.copyTo(it) } }
+            return PatternKeyFinder(colors).find(PatternPdf.read(getApplication(), copy))
+        } finally {
+            copy.delete()
+        }
+    }
+
+    private fun displayName(uri: Uri): String {
+        val shown = runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull()
+        return shown ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Pattern"
+    }
 
     private val resolver get() = getApplication<Application>().contentResolver
 

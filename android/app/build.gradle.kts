@@ -36,6 +36,10 @@ android {
     buildFeatures {
         compose = true
     }
+    packaging {
+        // Large tables for ciphers no PDF uses; they come along with the PDF reader.
+        resources.excludes += "org/bouncycastle/pqc/**"
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
@@ -58,6 +62,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui-tooling-preview")
+    // Reads the text of pattern PDFs on the phone itself (Apache 2.0).
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 

@@ -18,7 +18,7 @@ import com.jesterace.flosskeeper.data.InventoryEntry
 import java.time.LocalDate
 
 /** Something to tell the user at the bottom of the screen; [undo] adds an Undo button. */
-class BackupMessage(val text: String, val undo: Map<String, InventoryEntry>? = null)
+class BackupMessage(val text: String, val undo: (() -> Unit)? = null)
 
 class BackupActions(val save: () -> Unit, val restore: () -> Unit)
 
@@ -74,7 +74,7 @@ fun BackupFeedback(viewModel: FlossViewModel, snackbar: SnackbarHostState) {
             actionLabel = if (m.undo != null) "Undo" else null,
             duration = SnackbarDuration.Long,
         )
-        if (result == SnackbarResult.ActionPerformed && m.undo != null) viewModel.repository.replaceAll(m.undo)
+        if (result == SnackbarResult.ActionPerformed) m.undo?.invoke()
         viewModel.backupMessage.compareAndSet(m, null)
     }
 }

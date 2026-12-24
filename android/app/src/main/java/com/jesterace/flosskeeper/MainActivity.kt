@@ -52,6 +52,7 @@ import com.jesterace.flosskeeper.ui.StitchLine
 import com.jesterace.flosskeeper.ui.CollectionScreen
 import com.jesterace.flosskeeper.ui.FlossKeeperTheme
 import com.jesterace.flosskeeper.ui.FlossViewModel
+import com.jesterace.flosskeeper.ui.PatternReviewDialog
 import com.jesterace.flosskeeper.ui.PlannerScreen
 import com.jesterace.flosskeeper.ui.ShoppingScreen
 import com.jesterace.flosskeeper.ui.ThemeColor
@@ -59,6 +60,7 @@ import com.jesterace.flosskeeper.ui.ThemeMode
 import com.jesterace.flosskeeper.ui.ThemePickerDialog
 import com.jesterace.flosskeeper.ui.ThemePrefs
 import com.jesterace.flosskeeper.ui.rememberBackupActions
+import com.jesterace.flosskeeper.ui.rememberPatternPicker
 
 class MainActivity : ComponentActivity() {
     private val viewModel: FlossViewModel by viewModels()
@@ -114,6 +116,9 @@ fun FlossKeeperApp(
     val backup = rememberBackupActions(viewModel)
     val snackbar = remember { SnackbarHostState() }
     BackupFeedback(viewModel, snackbar)
+    val pickPattern = rememberPatternPicker(viewModel)
+    val readingPattern by viewModel.readingPattern.collectAsStateWithLifecycle()
+    PatternReviewDialog(viewModel)
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = { AppHeader(onTheme = { showTheme = true }, backup = backup) },
@@ -149,6 +154,8 @@ fun FlossKeeperApp(
             viewModel.colors, stash, patternInput,
             onInputChange = { viewModel.patternInput.value = it },
             modifier = Modifier.padding(padding),
+            reading = readingPattern,
+            onImport = pickPattern,
         )
         }
     }

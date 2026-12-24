@@ -43,6 +43,8 @@ fun PlannerScreen(
     input: String,
     onInputChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    reading: Boolean = false,
+    onImport: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val required = StashQueries.patternColors(colors, input)
@@ -57,7 +59,7 @@ fun PlannerScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Pattern Planner", style = MaterialTheme.typography.headlineSmall)
-                Text("Paste the DMC colours a pattern needs. One per line, or separated by commas or spaces.")
+                Text("Import a pattern PDF, or paste its DMC colours.")
                 OutlinedTextField(
                     value = input,
                     onValueChange = { onInputChange(it); status = "" },
@@ -81,7 +83,10 @@ fun PlannerScreen(
                         Text("Share report")
                     }
                 }
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { status = ""; onImport() }, enabled = !reading) {
+                        Text(if (reading) "Reading…" else "Import PDF")
+                    }
                     TextButton(onClick = { onInputChange(""); status = "" }, enabled = input.isNotEmpty()) { Text("Clear") }
                 }
                 if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodyMedium)

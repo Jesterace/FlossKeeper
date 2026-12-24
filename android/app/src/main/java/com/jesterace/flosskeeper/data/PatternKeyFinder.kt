@@ -27,6 +27,8 @@ class PatternKeyFinder(private val colors: List<DmcColor>) {
         val isNumber = text.any { it.isDigit() }
         /** Set on numbers and words that could be a DMC code. */
         var color: DmcColor? = null
+        /** The same for "310,321", which could also be one big number, so it needs more care. */
+        var listed: DmcColor? = null
     }
 
     private class Line(val y: Float, val height: Float, val tokens: List<Token>, val gaps: List<String>)
@@ -56,36 +58,63 @@ class PatternKeyFinder(private val colors: List<DmcColor>) {
         lines: List<Line>, sure: MutableSet<DmcColor>, unsure: MutableSet<DmcColor>, unknown: MutableSet<String>,
     ) {
         val accepted = mutableSetOf<Token>()
-        for (line in lines) {
-            accepted += namedCodes(line)
-            accepted += codesAfterDmc(line)
-        }
+        for (line in lines) accepted += codesAfterDmc(line)
+        accepted += namedCodes(lines)
         followColumns(lines, accepted, unknown)
         followHeaders(lines, accepted, unknown)
         for (line in lines) addBlends(line, accepted)
         accepted.mapNotNullTo(sure) { it.color }
 
         // Three or more digits is the least that's worth asking about; small numbers are nearly always counts.
-        for (line in lines) for (t in line.tokens) {
-            if (t !in accepted && t.isNumber && t.text.length >= 3 && !isGridLine(line)) t.color?.let(unsure::add)
+        for (line in lines) {
+            if (isGridLine(line)) continue
+            line.tokens.forEachIndexed { i, t ->
+                if (t in accepted || !t.isNumber || t.text.length < 3) return@forEachIndexed
+                (t.color ?: t.listed?.takeIf { looksLikeList(line, i) })?.let(unsure::add)
+            }
         }
     }
 
-    /** Codes with their own DMC name beside them: "307 Lemon", or "Lemon 307". */
-    private fun namedCodes(line: Line): List<Token> {
+    /** "310,321,666" rather than "1,200": every number in the run is long enough to be a code. */
+    private fun looksLikeList(line: Line, i: Int): Boolean {
         val t = line.tokens
-        val after = t.indices.filter { t[it].isNumber && t[it].color != null && nameFollows(t, it, skip = 0) }.toMutableSet()
-        // One other number may sit in between, such as a stitch count or another brand's code.
-        after += t.indices.filter {
-            t[it].isNumber && t[it].color != null && it + 1 !in after && nameFollows(t, it, skip = 1)
-        }
-        if (after.isNotEmpty()) return after.map { t[it] }
-        return t.indices.filter { i ->
-            if (!t[i].isNumber || t[i].color == null) return@filter false
-            val before = t.subList(0, i).takeLastWhile { !it.isNumber }.map { it.text }
-            matchesName(t[i], before)
-        }.map { t[it] }
+        fun joined(right: Int) = right in 1 until t.size && line.gaps[right] == "," && t[right].isNumber && t[right - 1].isNumber
+        var from = i
+        while (joined(from)) from--
+        var to = i
+        while (joined(to + 1)) to++
+        return (from..to).all { t[it].text.length >= 3 && t[it].listed != null }
     }
+
+    /** Codes with their own DMC name beside them: "307 Lemon", or "Lemon 307". */
+    private fun namedCodes(lines: List<Line>): Set<Token> {
+        fun candidates(line: Line, skip: Int) = line.tokens.indices.filter {
+            line.tokens[it].isNumber && isCode(line.tokens[it]) && nameFollows(line.tokens, it, skip)
+        }
+        // One other number may sit in between, such as a stitch count or another brand's code.
+        val beside = lines.map { candidates(it, skip = 0) }
+        val apart = lines.map { candidates(it, skip = 1) }
+        val matches = lines.indices.flatMap { row -> (beside[row] + apart[row]).map { lines[row].tokens[it] } }
+        val headings = lines.flatMap { line -> line.tokens.filter { it.text.equals("DMC", true) }.map { line.y to it } }
+
+        // "321 150 Red" fits both numbers. The real code is in the column headed DMC, or the one with most matches.
+        fun weight(line: Line, t: Token): Int =
+            matches.count { lined(it, t) } + if (headings.any { (y, head) -> y < line.y && lined(head, t) }) 1000 else 0
+
+        val found = mutableSetOf<Token>()
+        lines.forEachIndexed { row, line ->
+            val t = line.tokens
+            val near = beside[row].filter { it == 0 || !t[it - 1].isNumber || weight(line, t[it - 1]) <= weight(line, t[it]) }
+            found += near.map { t[it] }
+            found += apart[row].filter { it + 1 !in near }.map { t[it] }
+            if (beside[row].isEmpty() && apart[row].isEmpty()) found += codesAfterName(t)
+        }
+        return found
+    }
+
+    private fun codesAfterName(t: List<Token>): List<Token> = t.indices.filter { i ->
+        t[i].isNumber && isCode(t[i]) && matchesName(t[i], t.subList(0, i).takeLastWhile { !it.isNumber }.map { it.text })
+    }.map { t[it] }
 
     private fun nameFollows(t: List<Token>, i: Int, skip: Int): Boolean {
         var rest = t.drop(i + 1)
@@ -108,7 +137,11 @@ class PatternKeyFinder(private val colors: List<DmcColor>) {
         for (start in t.indices.filter { t[it].text.equals("DMC", ignoreCase = true) }) {
             var i = start + 1
             while (i < t.size && t[i].text.lowercase() in LIST_WORDS) i++
-            while (i < t.size && isCode(t[i])) {
+            val first = i
+            while (i < t.size) {
+                // "DMC 310,321" is a list, but "DMC 1,200 stitches" isn't.
+                if (!isCode(t[i]) && (i > first || t[i].text.length >= 3)) t[i].color = t[i].listed
+                if (!isCode(t[i])) break
                 val next = t.getOrNull(i + 1)
                 // "DMC 2 strands", "DMC 14 count": a small number needs a leading zero to stand alone.
                 val small = t[i].text.length < 3 && !t[i].text.startsWith("0")
@@ -231,15 +264,23 @@ class PatternKeyFinder(private val colors: List<DmcColor>) {
             val left = text.getOrNull(a - 1)
             val leftOk = left == null || !(left.isLetterOrDigit() || left == '_') ||
                 text.substring(0, a).endsWith("DMC", ignoreCase = true)
-            val glued = isNumber && (
-                !leftOk || text.getOrNull(z)?.let { it.isLetterOrDigit() || it in "%_\"" } == true ||
-                    (left != null && left in ".,-:" && text.getOrNull(a - 2)?.isDigit() == true) ||
-                    (text.getOrNull(z)?.let { it in ".,-:" } == true && text.getOrNull(z + 1)?.isDigit() == true)
+            val right = text.getOrNull(z)
+            val attached = isNumber && (
+                !leftOk || right?.let { it.isLetterOrDigit() || it in "%_\"" } == true ||
+                    (left != null && left in ".-:" && text.getOrNull(a - 2)?.isDigit() == true) ||
+                    (right != null && right in ".-:" && text.getOrNull(z + 1)?.isDigit() == true)
                 )
+            val inList = isNumber && (
+                (left == ',' && text.getOrNull(a - 2)?.isDigit() == true) ||
+                    (right == ',' && text.getOrNull(z + 1)?.isDigit() == true)
+                )
+            val glued = attached || inList
             gaps += text.substring(end, a)
             end = z
             tokens += Token(word, from[a].x, from[z - 1].let { it.x + it.width }, glued).also { t ->
-                if (!glued && (isNumber || word.lowercase() in WORD_CODES)) t.color = StashQueries.findColor(colors, word)
+                if (attached || !(isNumber || word.lowercase() in WORD_CODES)) return@also
+                val color = StashQueries.findColor(colors, word)
+                if (inList) t.listed = color else t.color = color
             }
         }
         return Line(row.first().y, row.maxOf { it.height }, tokens, gaps)

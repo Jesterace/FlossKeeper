@@ -147,6 +147,32 @@ class PatternImportTest {
         assertEquals(setOf("310", "815"), scan(pdf(listOf(row(50 to "DMC 310/815 blended")))).codes().toSet())
     }
 
+    @Test fun listsWithoutSpaces() {
+        val scan = scan(pdf(listOf(row(50 to "DMC: 310,321,15,B5200,Blanc"), row(50 to "Stitches: 1,200 and 12,310"))))
+        assertEquals(setOf("310", "321", "15", "B5200", "Blanc"), scan.codes().toSet())
+        assertEquals(emptyList<String>(), scan.maybe())
+        assertEquals(PatternScan(), scan(pdf(listOf(row(50 to "DMC 1,200 stitches")))))
+        assertEquals(listOf("310", "321", "666"), scan(pdf(listOf(row(50 to "Colours: 310,321,666")))).maybe().sorted())
+    }
+
+    @Test fun stitchCountThatFitsTheName() {
+        // 150 is a DMC red too, and 666 only ever appears as a count.
+        val rows = listOf(
+            row(50 to "310", 100 to "666", 160 to "Black"),
+            row(50 to "321", 100 to "150", 160 to "Red"),
+        )
+        for (page in listOf(rows, listOf(row(50 to "DMC", 100 to "Stitches", 160 to "Name")) + rows)) {
+            val scan = scan(pdf(page))
+            assertEquals(listOf("310", "321"), scan.codes().sorted())
+            assertEquals(listOf("150", "666"), scan.maybe().sorted())
+        }
+        // The heading settles it even when the only name match is the count.
+        assertEquals(listOf("816"), scan(pdf(listOf(
+            row(50 to "DMC", 100 to "Stitches", 160 to "Name"),
+            row(50 to "816", 100 to "321", 160 to "Red Dark"),
+        ))).codes())
+    }
+
     @Test fun noColoursScansAndLockedFiles() {
         assertEquals(PatternScan(), scan(pdf(listOf(row(50 to "Hello, 3 cats and 14 dogs")))))
         assertEquals(PatternScan(hasText = false), scan(pdf(emptyList())))

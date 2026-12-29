@@ -1,0 +1,13 @@
+<!-- Single-colour bobbin for Android's themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M40.38,28.00h27.24a2.5,2.5 0 0 1 2.5,2.5v7.30a2.5,2.5 0 0 1 -2.5,2.5h-27.24a2.5,2.5 0 0 1 -2.5,-2.5v-7.30a2.5,2.5 0 0 1 2.5,-2.5zM50.88,34.76a3.12,3.12 0 1 0 6.24,0a3.12,3.12 0 1 0 -6.24,0z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M40.38,67.70h27.24a2.5,2.5 0 0 1 2.5,2.5v7.30a2.5,2.5 0 0 1 -2.5,2.5h-27.24a2.5,2.5 0 0 1 -2.5,-2.5v-7.30a2.5,2.5 0 0 1 2.5,-2.5zM50.88,73.24000000000001a3.12,3.12 0 1 0 6.24,0a3.12,3.12 0 1 0 -6.24,0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36.44,41.52h35.12a2.2,2.2 0 0 1 2.2,2.2v0.60a2.2,2.2 0 0 1 -2.2,2.2h-35.12a2.2,2.2 0 0 1 -2.2,-2.2v-0.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36.44,47.76h35.12a2.2,2.2 0 0 1 2.2,2.2v0.60a2.2,2.2 0 0 1 -2.2,2.2h-35.12a2.2,2.2 0 0 1 -2.2,-2.2v-0.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36.44,54.00h35.12a2.2,2.2 0 0 1 2.2,2.2v0.60a2.2,2.2 0 0 1 -2.2,2.2h-35.12a2.2,2.2 0 0 1 -2.2,-2.2v-0.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M36.44,60.24h35.12a2.2,2.2 0 0 1 2.2,2.2v0.60a2.2,2.2 0 0 1 -2.2,2.2h-35.12a2.2,2.2 0 0 1 -2.2,-2.2v-0.60a2.2,2.2 0 0 1 2.2,-2.2z" />
+</vector>

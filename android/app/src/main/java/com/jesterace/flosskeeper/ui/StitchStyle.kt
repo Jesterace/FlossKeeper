@@ -123,6 +123,37 @@ fun BobbinMark(size: Dp = 26.dp, tint: Color = MaterialTheme.colorScheme.primary
     }
 }
 
+/** One-colour bobbin picture for counts: a card with thread wound round the middle. */
+@Composable
+fun BobbinGlyph(ink: Color) {
+    Canvas(Modifier.size(width = 13.dp, height = 16.dp)) {
+        val w = size.width
+        val h = size.height
+        val line = 1.5.dp.toPx()
+        drawRoundRect(
+            ink, Offset(w * 0.12f + line / 2, line / 2), Size(w * 0.76f - line, h - line),
+            CornerRadius(2.dp.toPx()), style = Stroke(line),
+        )
+        drawRoundRect(ink, Offset(0f, h * 0.28f), Size(w, h * 0.44f), CornerRadius(1.5.dp.toPx()))
+    }
+}
+
+/** One-colour skein picture for counts: a long loop of thread held by two paper bands. */
+@Composable
+fun SkeinGlyph(ink: Color) {
+    Canvas(Modifier.size(width = 9.dp, height = 18.dp)) {
+        val w = size.width
+        val h = size.height
+        val line = 1.5.dp.toPx()
+        drawRoundRect(
+            ink, Offset(line, line / 2), Size(w - line * 2, h - line),
+            CornerRadius(w / 2), style = Stroke(line),
+        )
+        drawLine(ink, Offset(w / 2, h * 0.12f), Offset(w / 2, h * 0.88f), line * 0.7f)
+        for (y in listOf(0.24f, 0.6f)) drawRect(ink, Offset(0f, h * y), Size(w, h * 0.16f))
+    }
+}
+
 /** Dashed "stitched" line, used under the header. */
 @Composable
 fun StitchLine(color: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) {

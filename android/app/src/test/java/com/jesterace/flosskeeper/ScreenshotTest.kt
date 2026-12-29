@@ -47,9 +47,11 @@ class ScreenshotTest {
             }
         }
         compose.onRoot().captureRoboImage("screenshots/collection.png")
+        compose.onNodeWithContentDescription("DMC 02 ", substring = true).performClick()
         compose.onNodeWithContentDescription("Add one Bobbins, DMC 02").performClick()
         compose.onNodeWithContentDescription("Add one Bobbins, DMC 02").performClick()
         compose.onNodeWithContentDescription("Owned: 3 colours, Bobbins: 4, Skeins: 2").assertExists()
+        compose.onNodeWithContentDescription("DMC 01 ", substring = true).performClick()
         compose.onNodeWithContentDescription("Notes for DMC 01").performClick()
         compose.onRoot().captureRoboImage("screenshots/notes_open.png")
         search = "red"
@@ -65,6 +67,7 @@ class ScreenshotTest {
                     { c, n -> stash = stash + (c to stash.getValue(c).copy(notes = n)) })
             }
         }
+        compose.onNodeWithContentDescription("DMC 310 ", substring = true).performClick()
         compose.onNodeWithContentDescription("Notes for DMC 310").performClick()
         compose.onNodeWithText("Notes").performTextReplacement("x")
         compose.onNodeWithContentDescription("Notes for DMC 310").assertExists()

@@ -1,6 +1,7 @@
 package com.jesterace.flosskeeper
 
 import android.app.Application
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -53,6 +54,25 @@ class AppScreenshotTest {
     @Test fun allColours() { app(false, owned = false); shot("all_light") }
     @Test fun oceanDark() { app(true, ThemeColor.Ocean, owned = false); shot("all_ocean_dark") }
 
+    /** About the size of Jesterace's phone. */
+    @Config(qualifiers = "w382dp-h850dp-xxhdpi")
+    @Test fun slimRows() {
+        val vm = app(true, owned = false)
+        // A realistic mix: three-digit totals, notes and partly used amounts.
+        vm.adjustBobbins("02", 1); vm.adjustSkeins("03", 337); vm.adjustBobbins("05", 1); vm.adjustSkeins("05", 2)
+        vm.setNotes("05", "Winter fox border"); vm.setAmount("05", Amount.PartlyUsed); vm.adjustBobbins("08", 348)
+        shot("slim_closed")
+        compose.onNodeWithContentDescription("DMC 05 ", substring = true).performClick()
+        shot("slim_open")
+        compose.onNodeWithContentDescription("Add one Skeins, DMC 05").performClick()
+        compose.onNodeWithContentDescription("DMC 05 ", substring = true).performClick()
+        compose.onNodeWithContentDescription("Add one Skeins, DMC 05").assertDoesNotExist()
+        // Opening the last row on screen scrolls it fully into view.
+        compose.onNodeWithContentDescription("DMC 10 ", substring = true).performClick()
+        compose.onNodeWithContentDescription("Add one Skeins, DMC 10").assertIsDisplayed()
+        shot("slim_open_last")
+    }
+
     @Test fun tabs() {
         app(false)
         compose.onNodeWithText("Missing").performClick()
@@ -64,6 +84,7 @@ class AppScreenshotTest {
     @Test fun summaryAndCounters() {
         app(false)
         compose.onNodeWithContentDescription("Owned: 6 colours, Bobbins: 9, Skeins: 3").assertExists()
+        compose.onNodeWithContentDescription("DMC 310 ", substring = true).performClick()
         compose.onNodeWithContentDescription("Add one Skeins, DMC 310").performClick()
         compose.onNodeWithContentDescription("Owned: 6 colours, Bobbins: 9, Skeins: 4").assertExists()
     }

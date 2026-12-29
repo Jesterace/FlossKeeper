@@ -1,0 +1,14 @@
+<!-- Same bobbin as BobbinMark in ui/StitchStyle.kt, in the default Plum colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FF6B3E75" android:pathData="M42.04,28.00h23.92a4.16,4.16 0 0 1 4.16,4.16v43.68a4.16,4.16 0 0 1 -4.16,4.16h-23.92a4.16,4.16 0 0 1 -4.16,-4.16v-43.68a4.16,4.16 0 0 1 4.16,-4.16z" />
+    <path android:fillColor="#FFC72B3B" android:pathData="M36.84,41.52h34.32a2.6,2.6 0 0 1 2.6,2.6v1.14a2.6,2.6 0 0 1 -2.6,2.6h-34.32a2.6,2.6 0 0 1 -2.6,-2.6v-1.14a2.6,2.6 0 0 1 2.6,-2.6z" />
+    <path android:fillColor="#FFE6A23C" android:pathData="M36.84,47.76h34.32a2.6,2.6 0 0 1 2.6,2.6v1.14a2.6,2.6 0 0 1 -2.6,2.6h-34.32a2.6,2.6 0 0 1 -2.6,-2.6v-1.14a2.6,2.6 0 0 1 2.6,-2.6z" />
+    <path android:fillColor="#FF3F8F5A" android:pathData="M36.84,54.00h34.32a2.6,2.6 0 0 1 2.6,2.6v1.14a2.6,2.6 0 0 1 -2.6,2.6h-34.32a2.6,2.6 0 0 1 -2.6,-2.6v-1.14a2.6,2.6 0 0 1 2.6,-2.6z" />
+    <path android:fillColor="#FF3A6FB0" android:pathData="M36.84,60.24h34.32a2.6,2.6 0 0 1 2.6,2.6v1.04a2.6,2.6 0 0 1 -2.6,2.6h-34.32a2.6,2.6 0 0 1 -2.6,-2.6v-1.04a2.6,2.6 0 0 1 2.6,-2.6z" />
+    <path android:fillColor="#D9FFFFFF" android:pathData="M50.88,34.76a3.12,3.12 0 1 0 6.24,0a3.12,3.12 0 1 0 -6.24,0z" />
+    <path android:fillColor="#D9FFFFFF" android:pathData="M50.88,73.24000000000001a3.12,3.12 0 1 0 6.24,0a3.12,3.12 0 1 0 -6.24,0z" />
+</vector>

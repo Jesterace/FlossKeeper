@@ -75,6 +75,7 @@ class PartialAndSimilarTest {
                 }
             }
         }
+        compose.onNodeWithContentDescription("DMC 310 ", substring = true).performClick()
         compose.onNodeWithText("Full").performClick()
         captureScreenRoboImage("screenshots/amount_menu.png")
         compose.onNodeWithText("Partly used").performClick()

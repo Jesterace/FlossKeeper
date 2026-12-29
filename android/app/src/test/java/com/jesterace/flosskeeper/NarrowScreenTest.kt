@@ -41,6 +41,7 @@ class NarrowScreenTest {
                     { _, _ -> })
             }
         }
+        compose.onNodeWithContentDescription("DMC 310 ", substring = true).performClick()
         compose.onRoot().captureRoboImage("screenshots/app/narrow_large_text.png")
         for (d in listOf("Add one Skeins, DMC 310", "Remove one Skeins, DMC 310", "Add one Bobbins, DMC 310")) {
             val size = compose.onNodeWithContentDescription(d).assertIsDisplayed().fetchSemanticsNode().size
